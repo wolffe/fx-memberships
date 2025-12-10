@@ -1,4 +1,4 @@
-# FX Memberships Plugin - Architecture Plan
+# FX Memberships Plugin
 
 ## Overview
 
