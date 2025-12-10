@@ -1,17 +1,20 @@
 <?php
 /**
  * Plugin Name: FX Memberships
- * Plugin URI: https://flaviusx.com/fx-memberships
+ * Plugin URI: https://getbutterfly.com/
  * Description: Simple membership plugin with Stripe and PayPal integration using hosted checkout portals.
  * Version: 1.0.0
- * Author: Flavius X
- * Author URI: https://flaviusx.com
- * License: GPL-2.0+
- * License URI: http://www.gnu.org/licenses/gpl-2.0.txt
- * Text Domain: fx-memberships
- * Domain Path: /languages
- * Requires at least: 2.5.0
  * Requires PHP: 8.2
+ * Requires CP: 2.5.0
+ * Author: Ciprian Popescu
+ * Author URI: https://getbutterfly.com/
+ * License: GNU General Public License v3 or later
+ * License URI: https://www.gnu.org/licenses/gpl-3.0.html
+ * Text Domain: fx-memberships
+ * Domain Path: /languages/
+ *
+ * @author Ciprian Popescu <ciprian@getbutterfly.com>
+ * @copyright Copyright (c) 2025, getButterfly
  */
 
 // Prevent direct access
