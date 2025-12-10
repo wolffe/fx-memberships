@@ -1,0 +1,222 @@
+/**
+ * FX Memberships - Admin Styles
+ */
+
+/* Wrap */
+.fxm-admin-wrap {
+    max-width: 1200px;
+}
+
+.fxm-admin-content {
+    margin-top: 20px;
+    background: #fff;
+    padding: 20px;
+    border: 1px solid #c3c4c7;
+    border-radius: 4px;
+}
+
+/* Tabs */
+.fxm-admin-wrap .nav-tab-wrapper {
+    margin-bottom: 0;
+    border-bottom: 1px solid #c3c4c7;
+}
+
+/* Stats row */
+.fxm-stats-row {
+    display: flex;
+    gap: 15px;
+    margin: 20px 0;
+}
+
+.fxm-stat-box {
+    background: #fff;
+    border: 1px solid #c3c4c7;
+    border-radius: 4px;
+    padding: 20px;
+    text-align: center;
+    min-width: 120px;
+}
+
+.fxm-stat-number {
+    display: block;
+    font-size: 32px;
+    font-weight: 600;
+    color: #1d2327;
+}
+
+.fxm-stat-label {
+    display: block;
+    font-size: 13px;
+    color: #646970;
+    margin-top: 5px;
+}
+
+/* Filters */
+.fxm-filters {
+    margin: 20px 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.fxm-filters select {
+    min-width: 150px;
+}
+
+/* Status badges */
+.fxm-status {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 3px;
+    font-size: 12px;
+    font-weight: 500;
+    text-transform: uppercase;
+}
+
+.fxm-status-active {
+    background: #d4edda;
+    color: #155724;
+}
+
+.fxm-status-trialing {
+    background: #d1ecf1;
+    color: #0c5460;
+}
+
+.fxm-status-canceled {
+    background: #e2e3e5;
+    color: #383d41;
+}
+
+.fxm-status-past_due {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.fxm-status-paused {
+    background: #e2e3e5;
+    color: #383d41;
+}
+
+.fxm-status-expired {
+    background: #f8d7da;
+    color: #721c24;
+}
+
+.fxm-status-incomplete {
+    background: #fff3cd;
+    color: #856404;
+}
+
+/* Form tables */
+.fxm-admin-content .form-table th h3 {
+    margin: 20px 0 5px 0;
+    padding: 10px 0 5px 0;
+    border-top: 1px solid #c3c4c7;
+}
+
+.fxm-admin-content .form-table tr:first-child th h3 {
+    margin-top: 0;
+    border-top: none;
+}
+
+/* Webhook info */
+.fxm-webhooks-info {
+    padding: 10px 0;
+}
+
+.fxm-webhook-url {
+    display: inline-block;
+    padding: 8px 12px;
+    background: #f0f0f1;
+    border-radius: 3px;
+    font-family: Consolas, Monaco, monospace;
+    font-size: 13px;
+    word-break: break-all;
+}
+
+.fxm-copy-url {
+    margin-left: 10px !important;
+}
+
+.fxm-webhook-events {
+    list-style: none;
+    padding: 0;
+    margin: 10px 0;
+}
+
+.fxm-webhook-events li {
+    margin: 5px 0;
+}
+
+.fxm-webhook-events code {
+    background: #f0f0f1;
+    padding: 3px 6px;
+    border-radius: 3px;
+}
+
+/* Not configured indicator */
+.fxm-not-configured {
+    color: #a0a5aa;
+}
+
+/* Delete button */
+.fxm-delete-level {
+    color: #a00 !important;
+}
+
+.fxm-delete-level:hover {
+    color: #dc3232 !important;
+}
+
+/* Pagination */
+.tablenav .pagination-links .paging-input {
+    margin: 0 10px;
+}
+
+/* Required asterisk */
+.required {
+    color: #dc3232;
+}
+
+/* Levels info box */
+.fxm-levels-info {
+    background: #f0f0f1;
+    padding: 15px 20px;
+    border-radius: 4px;
+}
+
+.fxm-levels-info h3 {
+    margin-top: 0;
+}
+
+.fxm-levels-info ul {
+    margin: 10px 0;
+}
+
+.fxm-levels-info code {
+    background: #fff;
+    padding: 2px 6px;
+    border-radius: 3px;
+}
+
+/* Responsive */
+@media screen and (max-width: 782px) {
+    .fxm-stats-row {
+        flex-wrap: wrap;
+    }
+    
+    .fxm-stat-box {
+        flex: 1 1 45%;
+        min-width: 100px;
+    }
+    
+    .fxm-filters {
+        flex-wrap: wrap;
+    }
+    
+    .fxm-filters select {
+        min-width: 120px;
+    }
+}
+
