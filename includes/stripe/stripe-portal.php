@@ -42,29 +42,6 @@ function fxm_stripe_get_portal_url( $customer_id, $return_url = null ) {
 }
 
 /**
- * Get portal URL for current user
- */
-function fxm_stripe_get_current_user_portal_url() {
-    $user_id = get_current_user_id();
-
-    if ( $user_id <= 0 ) {
-        return '';
-    }
-
-    $subscription = fxm_get_user_subscription_data( $user_id );
-
-    if ( $subscription['subscription_provider'] !== 'stripe' ) {
-        return '';
-    }
-
-    if ( empty( $subscription['customer_id'] ) ) {
-        return '';
-    }
-
-    return fxm_stripe_get_portal_url( $subscription['customer_id'] );
-}
-
-/**
  * Handle portal redirect (AJAX endpoint)
  */
 add_action(
@@ -74,7 +51,19 @@ add_action(
             wp_send_json_error( [ 'message' => __( 'Security check failed.', 'fx-memberships' ) ] );
         }
 
-        $portal_url = fxm_stripe_get_current_user_portal_url();
+        $user_id = get_current_user_id();
+
+        if ( $user_id <= 0 ) {
+            wp_send_json_error( [ 'message' => __( 'You must be logged in.', 'fx-memberships' ) ] );
+        }
+
+        $subscription = fxm_get_user_subscription_data( $user_id );
+
+        if ( $subscription['subscription_provider'] !== 'stripe' || empty( $subscription['customer_id'] ) ) {
+            wp_send_json_error( [ 'message' => __( 'Could not create portal session.', 'fx-memberships' ) ] );
+        }
+
+        $portal_url = fxm_stripe_get_portal_url( $subscription['customer_id'] );
 
         if ( empty( $portal_url ) ) {
             wp_send_json_error( [ 'message' => __( 'Could not create portal session.', 'fx-memberships' ) ] );

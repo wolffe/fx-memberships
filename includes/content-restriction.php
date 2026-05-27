@@ -224,42 +224,22 @@ function fxm_shortcode_subscribe_button( $atts ) {
 
     // Stripe button
     if ( ( empty( $atts['provider'] ) || $atts['provider'] === 'stripe' ) && fxm_is_stripe_enabled() && ! empty( $level['stripe_price_id'] ) ) {
-        $stripe_url = fxm_stripe_get_checkout_url(
-            $level['stripe_price_id'],
-            get_current_user_id(),
-            [
-                'level' => $atts['level'],
-            ]
-        );
-
-        if ( ! empty( $stripe_url ) ) {
-            $output .= '<a href="' . esc_url( $stripe_url ) . '" class="fxm-button fxm-button-stripe">';
-            $output .= esc_html( $button_text );
-            if ( empty( $atts['provider'] ) ) {
-                $output .= ' <span class="fxm-provider-badge">' . esc_html__( 'Card', 'fx-memberships' ) . '</span>';
-            }
-            $output .= '</a>';
+        $output .= '<button type="button" class="fxm-button fxm-button-stripe" data-level="' . esc_attr( $atts['level'] ) . '" data-provider="stripe">';
+        $output .= esc_html( $button_text );
+        if ( empty( $atts['provider'] ) ) {
+            $output .= ' <span class="fxm-provider-badge">' . esc_html__( 'Card', 'fx-memberships' ) . '</span>';
         }
+        $output .= '</button>';
     }
 
     // PayPal button
     if ( ( empty( $atts['provider'] ) || $atts['provider'] === 'paypal' ) && fxm_is_paypal_enabled() && ! empty( $level['paypal_plan_id'] ) ) {
-        $paypal_url = fxm_paypal_get_subscribe_url(
-            $level['paypal_plan_id'],
-            get_current_user_id(),
-            [
-                'level' => $atts['level'],
-            ]
-        );
-
-        if ( ! empty( $paypal_url ) ) {
-            $output .= '<a href="' . esc_url( $paypal_url ) . '" class="fxm-button fxm-button-paypal">';
-            $output .= esc_html( $button_text );
-            if ( empty( $atts['provider'] ) ) {
-                $output .= ' <span class="fxm-provider-badge">' . esc_html__( 'PayPal', 'fx-memberships' ) . '</span>';
-            }
-            $output .= '</a>';
+        $output .= '<button type="button" class="fxm-button fxm-button-paypal" data-level="' . esc_attr( $atts['level'] ) . '" data-provider="paypal">';
+        $output .= esc_html( $button_text );
+        if ( empty( $atts['provider'] ) ) {
+            $output .= ' <span class="fxm-provider-badge">' . esc_html__( 'PayPal', 'fx-memberships' ) . '</span>';
         }
+        $output .= '</button>';
     }
 
     // No buttons available
@@ -371,20 +351,23 @@ function fxm_shortcode_portal_link( $atts ) {
         return '';
     }
 
-    $provider   = ! empty( $atts['provider'] ) ? $atts['provider'] : ( $subscription['subscription_provider'] ?? '' );
-    $portal_url = '';
+    $provider = ! empty( $atts['provider'] ) ? $atts['provider'] : ( $subscription['subscription_provider'] ?? '' );
 
-    if ( $provider === 'stripe' && function_exists( 'fxm_stripe_get_portal_url' ) ) {
-        $portal_url = fxm_stripe_get_portal_url( $subscription['customer_id'] );
-    } elseif ( $provider === 'paypal' && function_exists( 'fxm_paypal_get_portal_url' ) ) {
+    if ( $provider === 'stripe' && function_exists( 'fxm_stripe_get_portal_url' ) && ! empty( $subscription['customer_id'] ) ) {
+        return '<button type="button" class="fxm-portal-link fxm-portal-stripe ' . esc_attr( $atts['class'] ) . '" data-provider="stripe">' . esc_html( $atts['text'] ) . '</button>';
+    }
+
+    if ( $provider === 'paypal' && function_exists( 'fxm_paypal_get_portal_url' ) ) {
         $portal_url = fxm_paypal_get_portal_url( $subscription['subscription_id'] );
+
+        if ( empty( $portal_url ) ) {
+            return '';
+        }
+
+        return '<a href="' . esc_url( $portal_url ) . '" class="fxm-portal-link ' . esc_attr( $atts['class'] ) . '" target="_blank" rel="noopener">' . esc_html( $atts['text'] ) . '</a>';
     }
 
-    if ( empty( $portal_url ) ) {
-        return '';
-    }
-
-    return '<a href="' . esc_url( $portal_url ) . '" class="fxm-portal-link ' . esc_attr( $atts['class'] ) . '" target="_blank" rel="noopener">' . esc_html( $atts['text'] ) . '</a>';
+    return '';
 }
 
 /**

@@ -23,21 +23,24 @@ function fxm_paypal_webhook_handler( WP_REST_Request $request ) {
     // Verify webhook signature
     $webhook_id = fxm_get_setting( 'paypal_webhook_id', '' );
 
-    if ( ! empty( $webhook_id ) ) {
-        $verification_data = [
-            'auth_algo'         => $headers['paypal_auth_algo'][0] ?? '',
-            'cert_url'          => $headers['paypal_cert_url'][0] ?? '',
-            'transmission_id'   => $headers['paypal_transmission_id'][0] ?? '',
-            'transmission_sig'  => $headers['paypal_transmission_sig'][0] ?? '',
-            'transmission_time' => $headers['paypal_transmission_time'][0] ?? '',
-            'webhook_id'        => $webhook_id,
-            'webhook_event'     => json_decode( $payload, true ),
-        ];
+    if ( empty( $webhook_id ) ) {
+        fxm_log( 'PayPal webhook ID not configured' );
+        return new WP_REST_Response( [ 'error' => 'Webhook ID not configured' ], 400 );
+    }
 
-        if ( ! fxm_paypal_verify_webhook_signature( $verification_data ) ) {
-            fxm_log( 'PayPal webhook signature verification failed' );
-            return new WP_REST_Response( [ 'error' => 'Invalid signature' ], 400 );
-        }
+    $verification_data = [
+        'auth_algo'         => $headers['paypal_auth_algo'][0] ?? '',
+        'cert_url'          => $headers['paypal_cert_url'][0] ?? '',
+        'transmission_id'   => $headers['paypal_transmission_id'][0] ?? '',
+        'transmission_sig'  => $headers['paypal_transmission_sig'][0] ?? '',
+        'transmission_time' => $headers['paypal_transmission_time'][0] ?? '',
+        'webhook_id'        => $webhook_id,
+        'webhook_event'     => json_decode( $payload, true ),
+    ];
+
+    if ( ! fxm_paypal_verify_webhook_signature( $verification_data ) ) {
+        fxm_log( 'PayPal webhook signature verification failed' );
+        return new WP_REST_Response( [ 'error' => 'Invalid signature' ], 400 );
     }
 
     // Parse event
@@ -55,7 +58,7 @@ function fxm_paypal_webhook_handler( WP_REST_Request $request ) {
     // Handle event types
     switch ( $event_type ) {
         case 'BILLING.SUBSCRIPTION.CREATED':
-            fxm_paypal_handle_subscription_created( $resource );
+            fxm_log( 'PayPal subscription created', $resource['id'] ?? '' );
             break;
 
         case 'BILLING.SUBSCRIPTION.ACTIVATED':
@@ -76,10 +79,6 @@ function fxm_paypal_webhook_handler( WP_REST_Request $request ) {
 
         case 'BILLING.SUBSCRIPTION.EXPIRED':
             fxm_paypal_handle_subscription_expired( $resource );
-            break;
-
-        case 'PAYMENT.SALE.COMPLETED':
-            fxm_paypal_handle_payment_completed( $resource );
             break;
 
         default:
@@ -110,19 +109,6 @@ function fxm_paypal_verify_webhook_signature( $data ) {
     }
 
     return ( $result['verification_status'] ?? '' ) === 'SUCCESS';
-}
-
-/**
- * Handle BILLING.SUBSCRIPTION.CREATED
- */
-function fxm_paypal_handle_subscription_created( $subscription ) {
-    $subscription_id = $subscription['id'] ?? '';
-    $custom_id       = $subscription['custom_id'] ?? '';
-
-    fxm_log( 'PayPal subscription created', $subscription_id );
-
-    // Subscription is created but not yet active
-    // We'll wait for ACTIVATED event to create the user subscription
 }
 
 /**
@@ -339,26 +325,6 @@ function fxm_paypal_handle_subscription_expired( $subscription ) {
             'subscription_status' => 'expired',
         ]
     );
-}
-
-/**
- * Handle PAYMENT.SALE.COMPLETED
- */
-function fxm_paypal_handle_payment_completed( $sale ) {
-    $billing_agreement_id = $sale['billing_agreement_id'] ?? '';
-
-    if ( empty( $billing_agreement_id ) ) {
-        return;
-    }
-
-    $user = fxm_get_user_by_subscription_id( $billing_agreement_id );
-
-    if ( ! $user ) {
-        return;
-    }
-
-    // Refresh subscription to get updated billing info
-    fxm_paypal_verify_subscription( $billing_agreement_id );
 }
 
 /**

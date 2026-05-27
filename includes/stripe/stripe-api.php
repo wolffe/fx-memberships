@@ -42,66 +42,10 @@ function fxm_stripe_init() {
     }
 
     \Stripe\Stripe::setApiKey( $secret_key );
-    \Stripe\Stripe::setApiVersion( '2023-10-16' );
+    \Stripe\Stripe::setApiVersion( '2025-11-17.clover' );
 
     $initialized = true;
     return true;
-}
-
-/**
- * Get Stripe API base URL
- */
-function fxm_stripe_get_api_url() {
-    return 'https://api.stripe.com/v1';
-}
-
-/**
- * Make Stripe API request (fallback if library not available)
- */
-function fxm_stripe_api_request( $endpoint, $method = 'GET', $data = [] ) {
-    $secret_key = fxm_get_stripe_secret_key();
-
-    if ( empty( $secret_key ) ) {
-        return new WP_Error( 'no_api_key', __( 'Stripe API key not configured.', 'fx-memberships' ) );
-    }
-
-    $url = fxm_stripe_get_api_url() . '/' . ltrim( $endpoint, '/' );
-
-    $args = [
-        'method'  => $method,
-        'headers' => [
-            'Authorization' => 'Bearer ' . $secret_key,
-            'Content-Type'  => 'application/x-www-form-urlencoded',
-        ],
-        'timeout' => 30,
-    ];
-
-    if ( ! empty( $data ) && in_array( $method, [ 'POST', 'PUT', 'PATCH' ], true ) ) {
-        $args['body'] = http_build_query( $data );
-    }
-
-    $response = wp_remote_request( $url, $args );
-
-    if ( is_wp_error( $response ) ) {
-        fxm_log( 'Stripe API error', $response->get_error_message() );
-        return $response;
-    }
-
-    $body = wp_remote_retrieve_body( $response );
-    $data = json_decode( $body, true );
-
-    if ( json_last_error() !== JSON_ERROR_NONE ) {
-        return new WP_Error( 'json_error', __( 'Invalid response from Stripe.', 'fx-memberships' ) );
-    }
-
-    if ( isset( $data['error'] ) ) {
-        return new WP_Error(
-            $data['error']['type'] ?? 'stripe_error',
-            $data['error']['message'] ?? __( 'Stripe API error.', 'fx-memberships' )
-        );
-    }
-
-    return $data;
 }
 
 /**
@@ -218,31 +162,4 @@ function fxm_stripe_verify_subscription( $subscription_id ) {
     );
 
     return true;
-}
-
-/**
- * Cancel subscription in Stripe
- */
-function fxm_stripe_cancel_subscription( $subscription_id, $at_period_end = true ) {
-    if ( ! fxm_stripe_init() ) {
-        return false;
-    }
-
-    try {
-        if ( $at_period_end ) {
-            \Stripe\Subscription::update(
-                $subscription_id,
-                [
-                    'cancel_at_period_end' => true,
-                ]
-            );
-        } else {
-            \Stripe\Subscription::cancel( $subscription_id );
-        }
-
-        return true;
-    } catch ( \Exception $e ) {
-        fxm_log( 'Stripe subscription cancellation failed', $e->getMessage() );
-        return false;
-    }
 }

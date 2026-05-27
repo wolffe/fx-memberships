@@ -3,8 +3,8 @@ Contributors: butterflymedia
 Tags: memberships, subscriptions, stripe, paypal, content restriction
 Requires at least: 2.0
 Tested up to: 2.5.0
-Requires PHP: 8.2
-Stable tag: 1.0.0
+Requires PHP: 8.5
+Stable tag: 1.0.1
 License: GNU General Public License v3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -47,7 +47,7 @@ FX Memberships is a lightweight membership plugin that leverages Stripe and PayP
 = Requirements =
 
 * ClassicPress 2.5.0 or higher
-* PHP 8.2 or higher
+* PHP 8.5 or higher
 * Stripe PHP library (included in vendor folder)
 * SSL certificate (required for webhooks)
 
@@ -96,6 +96,13 @@ Download it from https://github.com/stripe/stripe-php and place the contents in 
 
 == Changelog ==
 
+= 1.0.1 =
+* Defer checkout and portal API calls until user click
+* Require webhook signature verification when providers are enabled
+* Remove unused code and Stripe publishable key settings
+* Align Stripe API version with bundled SDK
+* Bump minimum PHP to 8.5 and align local phpcs with CPCS
+
 = 1.0.0 =
 * Initial release
 * Stripe Checkout integration
@@ -106,6 +113,8 @@ Download it from https://github.com/stripe/stripe-php and place the contents in 
 
 == Upgrade Notice ==
 
+= 1.0.1 =
+Maintenance release: on-click checkout, required webhook verification, dead code removal, PHP 8.5.
+
 = 1.0.0 =
 Initial release of FX Memberships.
-

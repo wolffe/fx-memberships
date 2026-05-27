@@ -40,9 +40,7 @@ function fxm_get_default_settings() {
         // Stripe
         'stripe_enabled'             => false,
         'stripe_mode'                => 'test',
-        'stripe_test_public_key'     => '',
         'stripe_test_secret_key'     => '',
-        'stripe_live_public_key'     => '',
         'stripe_live_secret_key'     => '',
         'stripe_webhook_secret'      => '',
 
@@ -132,15 +130,6 @@ function fxm_get_paypal_mode() {
 function fxm_get_stripe_secret_key() {
     $mode = fxm_get_stripe_mode();
     $key  = ( $mode === 'live' ) ? 'stripe_live_secret_key' : 'stripe_test_secret_key';
-    return fxm_get_setting( $key, '' );
-}
-
-/**
- * Get Stripe public key based on mode
- */
-function fxm_get_stripe_public_key() {
-    $mode = fxm_get_stripe_mode();
-    $key  = ( $mode === 'live' ) ? 'stripe_live_public_key' : 'stripe_test_public_key';
     return fxm_get_setting( $key, '' );
 }
 
@@ -313,32 +302,6 @@ function fxm_log( $message, $data = null ) {
     }
 
     error_log( $log_message );
-}
-
-/**
- * Verify nonce with standard response
- */
-function fxm_verify_nonce( $nonce_name = 'fxm_nonce', $action = 'fxm_action' ) {
-    if ( ! isset( $_REQUEST[ $nonce_name ] ) ) {
-        return false;
-    }
-
-    return wp_verify_nonce( sanitize_text_field( $_REQUEST[ $nonce_name ] ), $action );
-}
-
-/**
- * Check if current user can manage plugin
- */
-function fxm_current_user_can_manage() {
-    return current_user_can( 'manage_options' );
-}
-
-/**
- * Get current user ID with fallback
- */
-function fxm_get_current_user_id() {
-    $user_id = get_current_user_id();
-    return $user_id > 0 ? $user_id : 0;
 }
 
 /**

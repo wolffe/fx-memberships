@@ -103,45 +103,10 @@ function fxm_enqueue_admin_assets( $hook ) {
 }
 
 /**
- * Get current admin tab
- */
-function fxm_get_current_tab( $default_tab = 'general' ) {
-    return isset( $_GET['tab'] ) ? sanitize_key( $_GET['tab'] ) : $default_tab;
-}
-
-/**
- * Render admin tabs
- */
-function fxm_render_admin_tabs( $tabs, $current_tab, $page = 'fxm-settings' ) {
-    echo '<nav class="nav-tab-wrapper">';
-
-    foreach ( $tabs as $tab_slug => $tab_label ) {
-        $url    = admin_url( 'admin.php?page=' . $page . '&tab=' . $tab_slug );
-        $active = ( $current_tab === $tab_slug ) ? ' nav-tab-active' : '';
-
-        echo '<a href="' . esc_url( $url ) . '" class="nav-tab' . esc_attr( $active ) . '">';
-        echo esc_html( $tab_label );
-        echo '</a>';
-    }
-
-    echo '</nav>';
-}
-
-/**
  * Render admin notice
  */
 function fxm_admin_notice( $message, $type = 'success' ) {
     echo '<div class="notice notice-' . esc_attr( $type ) . ' is-dismissible">';
     echo '<p>' . esc_html( $message ) . '</p>';
     echo '</div>';
-}
-
-/**
- * Get webhook URLs for display
- */
-function fxm_get_webhook_urls() {
-    return [
-        'stripe' => rest_url( 'fxm/v1/stripe/webhook' ),
-        'paypal' => rest_url( 'fxm/v1/paypal/webhook' ),
-    ];
 }

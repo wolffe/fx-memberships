@@ -23,6 +23,10 @@ function fxm_core_init() {
     // Enqueue frontend assets
     add_action( 'wp_enqueue_scripts', 'fxm_enqueue_frontend_assets' );
 
+    // Frontend AJAX: checkout URL on click
+    add_action( 'wp_ajax_fxm_checkout', 'fxm_ajax_checkout' );
+    add_action( 'wp_ajax_nopriv_fxm_checkout', 'fxm_ajax_checkout' );
+
     // Run upgrade checks
     fxm_maybe_upgrade();
 }
@@ -69,16 +73,6 @@ function fxm_activate_plugin() {
     flush_rewrite_rules();
 
     do_action( 'fxm_activated' );
-}
-
-/**
- * Plugin deactivation
- */
-function fxm_deactivate_plugin() {
-    // Flush rewrite rules
-    flush_rewrite_rules();
-
-    do_action( 'fxm_deactivated' );
 }
 
 /**
@@ -151,22 +145,9 @@ function fxm_maybe_upgrade() {
     $installed_version = get_option( 'fxm_version', '0.0.0' );
 
     if ( version_compare( $installed_version, FXM_VERSION, '<' ) ) {
-        fxm_run_upgrade( $installed_version );
+        do_action( 'fxm_upgraded', $installed_version, FXM_VERSION );
         update_option( 'fxm_version', FXM_VERSION );
     }
-}
-
-/**
- * Run upgrade routines
- */
-function fxm_run_upgrade( $from_version ) {
-    // Future upgrades go here
-    // Example:
-    // if (version_compare($from_version, '1.1.0', '<')) {
-    //     fxm_upgrade_to_1_1_0();
-    // }
-
-    do_action( 'fxm_upgraded', $from_version, FXM_VERSION );
 }
 
 /**
@@ -207,6 +188,50 @@ function fxm_register_rest_routes() {
             },
         ]
     );
+}
+
+/**
+ * AJAX: Create checkout URL on click (Stripe or PayPal)
+ */
+function fxm_ajax_checkout() {
+    if ( ! wp_verify_nonce( sanitize_text_field( $_POST['nonce'] ?? '' ), 'fxm_frontend' ) ) {
+        wp_send_json_error( [ 'message' => __( 'Security check failed.', 'fx-memberships' ) ] );
+    }
+
+    $provider   = sanitize_key( $_POST['provider'] ?? '' );
+    $level_slug = sanitize_key( $_POST['level'] ?? '' );
+    $level      = fxm_get_membership_level( $level_slug );
+
+    if ( empty( $level ) ) {
+        wp_send_json_error( [ 'message' => __( 'Invalid membership level.', 'fx-memberships' ) ] );
+    }
+
+    $user_id = get_current_user_id();
+    $url     = '';
+
+    if ( $provider === 'stripe' && function_exists( 'fxm_stripe_get_checkout_url' ) && ! empty( $level['stripe_price_id'] ) ) {
+        $url = fxm_stripe_get_checkout_url(
+            $level['stripe_price_id'],
+            $user_id,
+            [
+                'level' => $level_slug,
+            ]
+        );
+    } elseif ( $provider === 'paypal' && function_exists( 'fxm_paypal_get_subscribe_url' ) && ! empty( $level['paypal_plan_id'] ) ) {
+        $url = fxm_paypal_get_subscribe_url(
+            $level['paypal_plan_id'],
+            $user_id,
+            [
+                'level' => $level_slug,
+            ]
+        );
+    }
+
+    if ( empty( $url ) ) {
+        wp_send_json_error( [ 'message' => __( 'Could not create checkout session.', 'fx-memberships' ) ] );
+    }
+
+    wp_send_json_success( [ 'url' => $url ] );
 }
 
 /**

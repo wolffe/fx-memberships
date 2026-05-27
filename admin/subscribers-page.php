@@ -19,11 +19,6 @@ function fxm_render_subscribers_page() {
         wp_die( __( 'You do not have permission to access this page.', 'fx-memberships' ) );
     }
 
-    // Handle actions
-    if ( $_SERVER['REQUEST_METHOD'] === 'POST' && isset( $_POST['fxm_subscriber_action_nonce'] ) ) {
-        fxm_handle_subscriber_action();
-    }
-
     // Get filters
     $current_status   = isset( $_GET['status'] ) ? sanitize_key( $_GET['status'] ) : '';
     $current_level    = isset( $_GET['level'] ) ? sanitize_key( $_GET['level'] ) : '';
@@ -182,17 +177,9 @@ function fxm_render_subscribers_page() {
                                 <a href="<?php echo esc_url( admin_url( 'user-edit.php?user_id=' . $user->ID ) ); ?>" class="button button-secondary">
                                     <?php echo esc_html__( 'Edit User', 'fx-memberships' ); ?>
                                 </a>
-                                
-                                <?php if ( $subscription['subscription_status'] === 'active' ) { ?>
-                                    <form method="post" style="display: inline;">
-                                        <?php wp_nonce_field( 'fxm_subscriber_action', 'fxm_subscriber_action_nonce' ); ?>
-                                        <input type="hidden" name="user_id" value="<?php echo esc_attr( $user->ID ); ?>">
-                                        <input type="hidden" name="fxm_action" value="cancel">
-                                        <button type="submit" class="button button-secondary" onclick="return confirm('<?php echo esc_js( __( 'Cancel this subscription locally? (Does not affect payment provider)', 'fx-memberships' ) ); ?>');">
-                                            <?php echo esc_html__( 'Cancel', 'fx-memberships' ); ?>
-                                        </button>
-                                    </form>
-                                <?php } ?>
+                                <button type="button" class="button button-secondary fxm-sync-subscription" data-user-id="<?php echo esc_attr( $user->ID ); ?>">
+                                    <?php echo esc_html__( 'Sync', 'fx-memberships' ); ?>
+                                </button>
                             </td>
                         </tr>
                     <?php } ?>
@@ -252,30 +239,6 @@ function fxm_render_subscribers_page() {
         <?php } ?>
     </div>
     <?php
-}
-
-/**
- * Handle subscriber actions
- */
-function fxm_handle_subscriber_action() {
-    // Verify nonce
-    if ( ! wp_verify_nonce( sanitize_text_field( $_POST['fxm_subscriber_action_nonce'] ), 'fxm_subscriber_action' ) ) {
-        return;
-    }
-
-    $action  = sanitize_key( $_POST['fxm_action'] ?? '' );
-    $user_id = absint( $_POST['user_id'] ?? 0 );
-
-    if ( $action === 'cancel' && $user_id > 0 ) {
-        fxm_cancel_user_subscription( $user_id );
-
-        add_action(
-            'admin_notices',
-            function () {
-                fxm_admin_notice( __( 'Subscription canceled locally.', 'fx-memberships' ), 'success' );
-            }
-        );
-    }
 }
 
 /**

@@ -185,40 +185,6 @@ function fxm_create_user_subscription( $user_id, $data ) {
 }
 
 /**
- * Cancel user subscription (updates meta only, does not cancel with provider)
- */
-function fxm_cancel_user_subscription( $user_id ) {
-    return fxm_update_user_subscription(
-        $user_id,
-        [
-            'subscription_status' => 'canceled',
-        ]
-    );
-}
-
-/**
- * Delete all subscription data for user
- */
-function fxm_delete_user_subscription_data( $user_id ) {
-    $meta_keys = [
-        'subscription_id',
-        'subscription_status',
-        'subscription_provider',
-        'customer_id',
-        'membership_level',
-        'subscription_start',
-        'subscription_end',
-        'subscription_updated',
-    ];
-
-    foreach ( $meta_keys as $key ) {
-        delete_user_meta( $user_id, FXM_META_PREFIX . $key );
-    }
-
-    return true;
-}
-
-/**
  * Get user by subscription ID
  */
 function fxm_get_user_by_subscription_id( $subscription_id ) {

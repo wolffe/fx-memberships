@@ -95,39 +95,3 @@ function fxm_stripe_get_checkout_url( $price_id, $user_id = null, $args = [] ) {
         return '';
     }
 }
-
-/**
- * Get Stripe Checkout URL using Payment Links (simpler alternative)
- *
- * This uses pre-created Payment Links from the Stripe Dashboard
- * instead of creating Checkout Sessions via API.
- */
-function fxm_stripe_get_payment_link_url( $payment_link_id, $user_id = null ) {
-    if ( empty( $payment_link_id ) ) {
-        return '';
-    }
-
-    // Payment links are in format: https://buy.stripe.com/xxxxx
-    $url = 'https://buy.stripe.com/' . $payment_link_id;
-
-    // Add client reference ID if user is logged in
-    if ( $user_id === null ) {
-        $user_id = get_current_user_id();
-    }
-
-    if ( $user_id > 0 ) {
-        $user = get_userdata( $user_id );
-
-        if ( $user ) {
-            $url = add_query_arg(
-                [
-                    'client_reference_id' => $user_id,
-                    'prefilled_email'     => urlencode( $user->user_email ),
-                ],
-                $url
-            );
-        }
-    }
-
-    return $url;
-}

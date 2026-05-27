@@ -18,26 +18,30 @@ function fxm_stripe_webhook_handler( WP_REST_Request $request ) {
     $sig_header     = $request->get_header( 'Stripe-Signature' );
     $webhook_secret = fxm_get_setting( 'stripe_webhook_secret', '' );
 
-    // Log webhook receipt
     fxm_log( 'Stripe webhook received' );
 
-    // Verify webhook signature if secret is configured
-    if ( ! empty( $webhook_secret ) ) {
-        if ( ! fxm_stripe_verify_webhook_signature( $payload, $sig_header, $webhook_secret ) ) {
-            fxm_log( 'Stripe webhook signature verification failed' );
-            return new WP_REST_Response( [ 'error' => 'Invalid signature' ], 400 );
-        }
+    if ( empty( $webhook_secret ) ) {
+        fxm_log( 'Stripe webhook secret not configured' );
+        return new WP_REST_Response( [ 'error' => 'Webhook secret not configured' ], 400 );
     }
 
-    // Parse event
-    $event = json_decode( $payload, true );
-
-    if ( json_last_error() !== JSON_ERROR_NONE ) {
-        return new WP_REST_Response( [ 'error' => 'Invalid JSON' ], 400 );
+    if ( ! fxm_stripe_init() ) {
+        return new WP_REST_Response( [ 'error' => 'Stripe not configured' ], 400 );
     }
 
-    $event_type = $event['type'] ?? '';
-    $event_data = $event['data']['object'] ?? [];
+    try {
+        $event = \Stripe\Webhook::constructEvent( $payload, $sig_header, $webhook_secret );
+    } catch ( \UnexpectedValueException $e ) {
+        fxm_log( 'Stripe webhook invalid payload', $e->getMessage() );
+        return new WP_REST_Response( [ 'error' => 'Invalid payload' ], 400 );
+    } catch ( \Stripe\Exception\SignatureVerificationException $e ) {
+        fxm_log( 'Stripe webhook signature verification failed', $e->getMessage() );
+        return new WP_REST_Response( [ 'error' => 'Invalid signature' ], 400 );
+    }
+
+    $event_array = $event->toArray();
+    $event_type  = $event_array['type'] ?? '';
+    $event_data  = $event_array['data']['object'] ?? [];
 
     fxm_log( 'Stripe webhook event', $event_type );
 
@@ -73,59 +77,10 @@ function fxm_stripe_webhook_handler( WP_REST_Request $request ) {
     }
 
     // Fire action for custom handling
-    do_action( 'fxm_stripe_webhook_' . str_replace( '.', '_', $event_type ), $event_data, $event );
-    do_action( 'fxm_stripe_webhook', $event_type, $event_data, $event );
+    do_action( 'fxm_stripe_webhook_' . str_replace( '.', '_', $event_type ), $event_data, $event_array );
+    do_action( 'fxm_stripe_webhook', $event_type, $event_data, $event_array );
 
     return new WP_REST_Response( [ 'received' => true ], 200 );
-}
-
-/**
- * Verify Stripe webhook signature
- */
-function fxm_stripe_verify_webhook_signature( $payload, $sig_header, $secret ) {
-    if ( empty( $sig_header ) || empty( $secret ) ) {
-        return false;
-    }
-
-    // Parse signature header
-    $elements   = explode( ',', $sig_header );
-    $timestamp  = null;
-    $signatures = [];
-
-    foreach ( $elements as $element ) {
-        $parts = explode( '=', $element, 2 );
-
-        if ( count( $parts ) === 2 ) {
-            if ( $parts[0] === 't' ) {
-                $timestamp = $parts[1];
-            } elseif ( $parts[0] === 'v1' ) {
-                $signatures[] = $parts[1];
-            }
-        }
-    }
-
-    if ( $timestamp === null || empty( $signatures ) ) {
-        return false;
-    }
-
-    // Check timestamp (within 5 minutes)
-    if ( abs( time() - intval( $timestamp ) ) > 300 ) {
-        fxm_log( 'Stripe webhook timestamp too old' );
-        return false;
-    }
-
-    // Compute expected signature
-    $signed_payload = $timestamp . '.' . $payload;
-    $expected_sig   = hash_hmac( 'sha256', $signed_payload, $secret );
-
-    // Compare signatures
-    foreach ( $signatures as $sig ) {
-        if ( hash_equals( $expected_sig, $sig ) ) {
-            return true;
-        }
-    }
-
-    return false;
 }
 
 /**

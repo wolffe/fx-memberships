@@ -31,9 +31,78 @@ function fxm_handle_levels_form_submission() {
     }
 
     if ( isset( $_POST['fxm_save_level_nonce'] ) ) {
-        fxm_handle_save_level();
-    } elseif ( isset( $_POST['fxm_delete_level_nonce'] ) ) {
-        fxm_handle_delete_level();
+        if ( ! wp_verify_nonce( sanitize_text_field( $_POST['fxm_save_level_nonce'] ), 'fxm_save_level' ) ) {
+            add_action(
+                'admin_notices',
+                function () {
+                    fxm_admin_notice( __( 'Security check failed.', 'fx-memberships' ), 'error' );
+                }
+            );
+            return;
+        }
+
+        $original_slug = sanitize_key( $_POST['original_slug'] ?? '' );
+        $slug          = fxm_sanitize_slug( $_POST['level_slug'] ?? '' );
+        $name          = sanitize_text_field( $_POST['level_name'] ?? '' );
+
+        if ( empty( $slug ) || empty( $name ) ) {
+            add_action(
+                'admin_notices',
+                function () {
+                    fxm_admin_notice( __( 'Name and slug are required.', 'fx-memberships' ), 'error' );
+                }
+            );
+            return;
+        }
+
+        if ( empty( $original_slug ) && fxm_get_membership_level( $slug ) !== null ) {
+            add_action(
+                'admin_notices',
+                function () {
+                    fxm_admin_notice( __( 'A level with this slug already exists.', 'fx-memberships' ), 'error' );
+                }
+            );
+            return;
+        }
+
+        $capabilities_raw = sanitize_text_field( $_POST['level_capabilities'] ?? '' );
+        $capabilities     = array_filter( array_map( 'trim', explode( ',', $capabilities_raw ) ) );
+
+        $level_data = [
+            'name'            => $name,
+            'description'     => sanitize_textarea_field( $_POST['level_description'] ?? '' ),
+            'stripe_price_id' => sanitize_text_field( $_POST['stripe_price_id'] ?? '' ),
+            'paypal_plan_id'  => sanitize_text_field( $_POST['paypal_plan_id'] ?? '' ),
+            'capabilities'    => $capabilities,
+            'order'           => absint( $_POST['level_order'] ?? 0 ),
+        ];
+
+        $save_slug = ! empty( $original_slug ) ? $original_slug : $slug;
+        fxm_save_membership_level( $save_slug, $level_data );
+
+        wp_redirect( admin_url( 'admin.php?page=fxm-levels&saved=1' ) );
+        exit;
+    }
+
+    if ( isset( $_POST['fxm_delete_level_nonce'] ) ) {
+        if ( ! wp_verify_nonce( sanitize_text_field( $_POST['fxm_delete_level_nonce'] ), 'fxm_delete_level' ) ) {
+            add_action(
+                'admin_notices',
+                function () {
+                    fxm_admin_notice( __( 'Security check failed.', 'fx-memberships' ), 'error' );
+                }
+            );
+            return;
+        }
+
+        $slug = sanitize_key( $_POST['level_slug'] ?? '' );
+
+        if ( ! empty( $slug ) ) {
+            fxm_delete_membership_level( $slug );
+        }
+
+        wp_redirect( admin_url( 'admin.php?page=fxm-levels&deleted=1' ) );
+        exit;
     }
 }
 
@@ -267,99 +336,6 @@ function fxm_render_level_form( $slug = '' ) {
         </p>
     </form>
     <?php
-}
-
-/**
- * Handle save level
- */
-function fxm_handle_save_level() {
-    // Verify nonce
-    if ( ! wp_verify_nonce( sanitize_text_field( $_POST['fxm_save_level_nonce'] ), 'fxm_save_level' ) ) {
-        add_action(
-            'admin_notices',
-            function () {
-                fxm_admin_notice( __( 'Security check failed.', 'fx-memberships' ), 'error' );
-            }
-        );
-        return;
-    }
-
-    $original_slug = sanitize_key( $_POST['original_slug'] ?? '' );
-    $slug          = fxm_sanitize_slug( $_POST['level_slug'] ?? '' );
-    $name          = sanitize_text_field( $_POST['level_name'] ?? '' );
-
-    if ( empty( $slug ) || empty( $name ) ) {
-        add_action(
-            'admin_notices',
-            function () {
-                fxm_admin_notice( __( 'Name and slug are required.', 'fx-memberships' ), 'error' );
-            }
-        );
-        return;
-    }
-
-    // Check if slug already exists (for new levels)
-    if ( empty( $original_slug ) ) {
-        $existing = fxm_get_membership_level( $slug );
-
-        if ( $existing !== null ) {
-            add_action(
-                'admin_notices',
-                function () {
-                    fxm_admin_notice( __( 'A level with this slug already exists.', 'fx-memberships' ), 'error' );
-                }
-            );
-            return;
-        }
-    }
-
-    // Parse capabilities
-    $capabilities_raw = sanitize_text_field( $_POST['level_capabilities'] ?? '' );
-    $capabilities     = array_filter( array_map( 'trim', explode( ',', $capabilities_raw ) ) );
-
-    $level_data = [
-        'name'            => $name,
-        'description'     => sanitize_textarea_field( $_POST['level_description'] ?? '' ),
-        'stripe_price_id' => sanitize_text_field( $_POST['stripe_price_id'] ?? '' ),
-        'paypal_plan_id'  => sanitize_text_field( $_POST['paypal_plan_id'] ?? '' ),
-        'capabilities'    => $capabilities,
-        'order'           => absint( $_POST['level_order'] ?? 0 ),
-    ];
-
-    // Use original slug if editing
-    $save_slug = ! empty( $original_slug ) ? $original_slug : $slug;
-
-    fxm_save_membership_level( $save_slug, $level_data );
-
-    // Redirect to list
-    wp_redirect( admin_url( 'admin.php?page=fxm-levels&saved=1' ) );
-    exit;
-}
-
-/**
- * Handle delete level
- */
-function fxm_handle_delete_level() {
-    // Verify nonce
-    if ( ! wp_verify_nonce( sanitize_text_field( $_POST['fxm_delete_level_nonce'] ), 'fxm_delete_level' ) ) {
-        add_action(
-            'admin_notices',
-            function () {
-                fxm_admin_notice( __( 'Security check failed.', 'fx-memberships' ), 'error' );
-            }
-        );
-        return;
-    }
-
-    $slug = sanitize_key( $_POST['level_slug'] ?? '' );
-
-    if ( ! empty( $slug ) ) {
-        fxm_delete_membership_level( $slug );
-    }
-
-    // Redirect to list
-    wp_redirect( admin_url( 'admin.php?page=fxm-levels&deleted=1' ) );
-    exit;
 }
 
 // Show success notices

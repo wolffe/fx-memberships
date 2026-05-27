@@ -3,9 +3,9 @@
 ## Overview
 
 **Name:** FX Memberships  
-**Version:** 1.0.0  
+**Version:** 1.0.1  
 **Minimum ClassicPress:** 2.5.0  
-**Minimum PHP:** 8.2  
+**Minimum PHP:** 8.5  
 **Architecture:** Functional programming (no classes), PHP-first approach
 
 ## Technical Requirements
@@ -17,7 +17,7 @@
 -   Curly braces for control structures (no endif, endforeach)
 -   Strict comparison (`===` and `!==`)
 -   DRY principles
--   ClassicPress 2.5+ compatible (no WordPress-specific APIs)
+-   ClassicPress 2.5+ compatible (uses ClassicPress-compatible core APIs)
 
 ---
 
@@ -123,9 +123,7 @@ $fxm_settings = [
     // Stripe.
     'stripe_enabled'         => false,
     'stripe_mode'            => 'test',
-    'stripe_test_public_key' => '',
     'stripe_test_secret_key' => '',
-    'stripe_live_public_key' => '',
     'stripe_live_secret_key' => '',
     'stripe_webhook_secret'  => '',
 
@@ -179,14 +177,12 @@ function fxm_user_has_capability( $capability, $user_id = null );
 function fxm_update_user_subscription( $user_id, $data );
 function fxm_get_user_by_subscription_id( $subscription_id );
 function fxm_get_user_by_customer_id( $customer_id, $provider );
-function fxm_cancel_user_subscription( $user_id );
 ```
 
 ### Content Restriction (`includes/content-restriction.php`)
 
 ```php
 function fxm_can_access_content( $required_level = null, $user_id = null );
-function fxm_filter_restricted_content( $content );
 function fxm_get_restricted_message( $level = null );
 ```
 

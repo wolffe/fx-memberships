@@ -164,6 +164,9 @@
     color: #495057;
     text-decoration: none;
     font-weight: 500;
+    font-family: inherit;
+    font-size: inherit;
+    cursor: pointer;
     transition: all 0.2s ease;
 }
 

@@ -4,57 +4,72 @@
 (function () {
     'use strict';
 
-    // Handle subscribe button clicks (for tracking/analytics)
+    function postAjax(action, data) {
+        var body = new FormData();
+        body.append('action', action);
+        body.append('nonce', fxmFrontend.nonce);
+
+        Object.keys(data).forEach(function (key) {
+            body.append(key, data[key]);
+        });
+
+        return fetch(fxmFrontend.ajaxUrl, {
+            method: 'POST',
+            body: body,
+            credentials: 'same-origin'
+        }).then(function (response) {
+            return response.json();
+        });
+    }
+
+    function redirectFromResponse(result, button) {
+        if (result.success && result.data && result.data.url) {
+            if (typeof gtag === 'function' && button && button.classList.contains('fxm-button')) {
+                var provider = button.classList.contains('fxm-button-stripe') ? 'stripe' : 'paypal';
+                gtag('event', 'begin_checkout', { payment_provider: provider });
+            }
+            window.location.href = result.data.url;
+            return;
+        }
+
+        if (button) {
+            button.classList.remove('fxm-loading');
+        }
+
+        var message = (result.data && result.data.message) ? result.data.message : 'Request failed.';
+        window.alert(message);
+    }
+
     document.addEventListener('click', function (e) {
         var button = e.target.closest('.fxm-button');
 
         if (button) {
-            // Add loading state
+            e.preventDefault();
             button.classList.add('fxm-loading');
 
-            // Track click if analytics available
-            if (typeof gtag === 'function') {
-                var provider = button.classList.contains('fxm-button-stripe') ? 'stripe' : 'paypal';
-                gtag('event', 'begin_checkout', {
-                    'payment_provider': provider
-                });
-            }
-        }
-    });
+            postAjax('fxm_checkout', {
+                level: button.getAttribute('data-level') || '',
+                provider: button.getAttribute('data-provider') || ''
+            }).then(function (result) {
+                redirectFromResponse(result, button);
+            }).catch(function () {
+                button.classList.remove('fxm-loading');
+            });
 
-    // Check subscription status on page load (if logged in)
-    function checkSubscriptionStatus() {
-        if (!fxmFrontend.restUrl) {
             return;
         }
 
-        fetch(fxmFrontend.restUrl + 'subscription/status', {
-            method: 'GET',
-            headers: {
-                'X-WP-Nonce': fxmFrontend.nonce
-            }
-        })
-            .then(function (response) {
-                if (!response.ok) {
-                    throw new Error('Not logged in or error');
-                }
-                return response.json();
-            })
-            .then(function (data) {
-                // Dispatch custom event with subscription data
-                document.dispatchEvent(new CustomEvent('fxm:subscription_status', {
-                    detail: data
-                }));
-            })
-            .catch(function (error) {
-                // User not logged in or error - ignore
-            });
-    }
+        var portal = e.target.closest('.fxm-portal-stripe');
 
-    // Initialize
-    document.addEventListener('DOMContentLoaded', function () {
-        // Optional: Check status on load
-        // checkSubscriptionStatus();
+        if (portal) {
+            e.preventDefault();
+            portal.classList.add('fxm-loading');
+
+            postAjax('fxm_stripe_portal', {}).then(function (result) {
+                redirectFromResponse(result, portal);
+            }).catch(function () {
+                portal.classList.remove('fxm-loading');
+            });
+        }
     });
 })();
-

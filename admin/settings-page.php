@@ -19,9 +19,52 @@ function fxm_render_settings_page() {
         wp_die( __( 'You do not have permission to access this page.', 'fx-memberships' ) );
     }
 
+    if ( fxm_is_stripe_enabled() && empty( fxm_get_setting( 'stripe_webhook_secret' ) ) ) {
+        fxm_admin_notice( __( 'Stripe is enabled but the webhook signing secret is not configured. Webhooks will be rejected until it is set.', 'fx-memberships' ), 'warning' );
+    }
+
+    if ( fxm_is_paypal_enabled() && empty( fxm_get_setting( 'paypal_webhook_id' ) ) ) {
+        fxm_admin_notice( __( 'PayPal is enabled but the webhook ID is not configured. Webhooks will be rejected until it is set.', 'fx-memberships' ), 'warning' );
+    }
+
     // Handle form submission
     if ( $_SERVER['REQUEST_METHOD'] === 'POST' && isset( $_POST['fxm_settings_nonce'] ) ) {
-        fxm_handle_settings_save();
+        if ( ! wp_verify_nonce( sanitize_text_field( $_POST['fxm_settings_nonce'] ), 'fxm_settings_save' ) ) {
+            fxm_admin_notice( __( 'Security check failed.', 'fx-memberships' ), 'error' );
+        } else {
+            $tab      = isset( $_POST['fxm_tab'] ) ? sanitize_key( $_POST['fxm_tab'] ) : 'general';
+            $settings = fxm_get_settings();
+
+            switch ( $tab ) {
+                case 'stripe':
+                    $settings['stripe_enabled']       = isset( $_POST['stripe_enabled'] );
+                    $settings['stripe_mode']          = sanitize_key( $_POST['stripe_mode'] ?? 'test' );
+                    $settings['stripe_test_secret_key'] = sanitize_text_field( $_POST['stripe_test_secret_key'] ?? '' );
+                    $settings['stripe_live_secret_key'] = sanitize_text_field( $_POST['stripe_live_secret_key'] ?? '' );
+                    $settings['stripe_webhook_secret']  = sanitize_text_field( $_POST['stripe_webhook_secret'] ?? '' );
+                    break;
+
+                case 'paypal':
+                    $settings['paypal_enabled']           = isset( $_POST['paypal_enabled'] );
+                    $settings['paypal_mode']              = sanitize_key( $_POST['paypal_mode'] ?? 'sandbox' );
+                    $settings['paypal_sandbox_client_id'] = sanitize_text_field( $_POST['paypal_sandbox_client_id'] ?? '' );
+                    $settings['paypal_sandbox_secret']    = sanitize_text_field( $_POST['paypal_sandbox_secret'] ?? '' );
+                    $settings['paypal_live_client_id']    = sanitize_text_field( $_POST['paypal_live_client_id'] ?? '' );
+                    $settings['paypal_live_secret']       = sanitize_text_field( $_POST['paypal_live_secret'] ?? '' );
+                    $settings['paypal_webhook_id']        = sanitize_text_field( $_POST['paypal_webhook_id'] ?? '' );
+                    break;
+
+                default:
+                    $settings['default_restricted_message'] = sanitize_textarea_field( $_POST['default_restricted_message'] ?? '' );
+                    $settings['success_page_id']            = absint( $_POST['success_page_id'] ?? 0 );
+                    $settings['cancel_page_id']             = absint( $_POST['cancel_page_id'] ?? 0 );
+                    $settings['account_page_id']            = absint( $_POST['account_page_id'] ?? 0 );
+                    break;
+            }
+
+            fxm_update_settings( $settings );
+            fxm_admin_notice( __( 'Settings saved successfully.', 'fx-memberships' ), 'success' );
+        }
     }
 
     $tabs = [
@@ -29,18 +72,32 @@ function fxm_render_settings_page() {
         'stripe'   => __( 'Stripe', 'fx-memberships' ),
         'paypal'   => __( 'PayPal', 'fx-memberships' ),
         'webhooks' => __( 'Webhooks', 'fx-memberships' ),
+        'help'     => __( 'Help', 'fx-memberships' ),
     ];
 
-    $current_tab = fxm_get_current_tab( 'general' );
+    $current_tab = isset( $_GET['tab'] ) ? sanitize_key( $_GET['tab'] ) : 'general';
     $settings    = fxm_get_settings();
 
     ?>
     <div class="wrap fxm-admin-wrap">
         <h1><?php echo esc_html__( 'FX Memberships Settings', 'fx-memberships' ); ?></h1>
         
-        <?php fxm_render_admin_tabs( $tabs, $current_tab ); ?>
+        <nav class="nav-tab-wrapper">
+            <?php foreach ( $tabs as $tab_slug => $tab_label ) { ?>
+                <?php
+                $url    = admin_url( 'admin.php?page=fxm-settings&tab=' . $tab_slug );
+                $active = ( $current_tab === $tab_slug ) ? ' nav-tab-active' : '';
+                ?>
+                <a href="<?php echo esc_url( $url ); ?>" class="nav-tab<?php echo esc_attr( $active ); ?>">
+                    <?php echo esc_html( $tab_label ); ?>
+                </a>
+            <?php } ?>
+        </nav>
         
         <div class="fxm-admin-content">
+            <?php if ( $current_tab === 'help' ) { ?>
+                <?php fxm_render_help_tab(); ?>
+            <?php } else { ?>
             <form method="post" action="">
                 <?php wp_nonce_field( 'fxm_settings_save', 'fxm_settings_nonce' ); ?>
                 <input type="hidden" name="fxm_tab" value="<?php echo esc_attr( $current_tab ); ?>">
@@ -70,66 +127,10 @@ function fxm_render_settings_page() {
                     </p>
                 <?php } ?>
             </form>
+            <?php } ?>
         </div>
     </div>
     <?php
-}
-
-/**
- * Handle settings save
- */
-function fxm_handle_settings_save() {
-    // Verify nonce
-    if ( ! wp_verify_nonce( sanitize_text_field( $_POST['fxm_settings_nonce'] ), 'fxm_settings_save' ) ) {
-        add_action(
-            'admin_notices',
-            function () {
-                fxm_admin_notice( __( 'Security check failed.', 'fx-memberships' ), 'error' );
-            }
-        );
-        return;
-    }
-
-    $tab      = isset( $_POST['fxm_tab'] ) ? sanitize_key( $_POST['fxm_tab'] ) : 'general';
-    $settings = fxm_get_settings();
-
-    switch ( $tab ) {
-        case 'stripe':
-            $settings['stripe_enabled']         = isset( $_POST['stripe_enabled'] );
-            $settings['stripe_mode']            = sanitize_key( $_POST['stripe_mode'] ?? 'test' );
-            $settings['stripe_test_public_key'] = sanitize_text_field( $_POST['stripe_test_public_key'] ?? '' );
-            $settings['stripe_test_secret_key'] = sanitize_text_field( $_POST['stripe_test_secret_key'] ?? '' );
-            $settings['stripe_live_public_key'] = sanitize_text_field( $_POST['stripe_live_public_key'] ?? '' );
-            $settings['stripe_live_secret_key'] = sanitize_text_field( $_POST['stripe_live_secret_key'] ?? '' );
-            $settings['stripe_webhook_secret']  = sanitize_text_field( $_POST['stripe_webhook_secret'] ?? '' );
-            break;
-
-        case 'paypal':
-            $settings['paypal_enabled']           = isset( $_POST['paypal_enabled'] );
-            $settings['paypal_mode']              = sanitize_key( $_POST['paypal_mode'] ?? 'sandbox' );
-            $settings['paypal_sandbox_client_id'] = sanitize_text_field( $_POST['paypal_sandbox_client_id'] ?? '' );
-            $settings['paypal_sandbox_secret']    = sanitize_text_field( $_POST['paypal_sandbox_secret'] ?? '' );
-            $settings['paypal_live_client_id']    = sanitize_text_field( $_POST['paypal_live_client_id'] ?? '' );
-            $settings['paypal_live_secret']       = sanitize_text_field( $_POST['paypal_live_secret'] ?? '' );
-            $settings['paypal_webhook_id']        = sanitize_text_field( $_POST['paypal_webhook_id'] ?? '' );
-            break;
-
-        default: // general
-            $settings['default_restricted_message'] = sanitize_textarea_field( $_POST['default_restricted_message'] ?? '' );
-            $settings['success_page_id']            = absint( $_POST['success_page_id'] ?? 0 );
-            $settings['cancel_page_id']             = absint( $_POST['cancel_page_id'] ?? 0 );
-            $settings['account_page_id']            = absint( $_POST['account_page_id'] ?? 0 );
-            break;
-    }
-
-    fxm_update_settings( $settings );
-
-    add_action(
-        'admin_notices',
-        function () {
-            fxm_admin_notice( __( 'Settings saved successfully.', 'fx-memberships' ), 'success' );
-        }
-    );
 }
 
 /**
@@ -246,15 +247,6 @@ function fxm_render_stripe_settings( $settings ) {
         
         <tr>
             <th scope="row">
-                <label for="stripe_test_public_key"><?php echo esc_html__( 'Test Publishable Key', 'fx-memberships' ); ?></label>
-            </th>
-            <td>
-                <input type="text" id="stripe_test_public_key" name="stripe_test_public_key" value="<?php echo esc_attr( $settings['stripe_test_public_key'] ); ?>" class="regular-text">
-            </td>
-        </tr>
-        
-        <tr>
-            <th scope="row">
                 <label for="stripe_test_secret_key"><?php echo esc_html__( 'Test Secret Key', 'fx-memberships' ); ?></label>
             </th>
             <td>
@@ -266,15 +258,6 @@ function fxm_render_stripe_settings( $settings ) {
             <th colspan="2">
                 <h3><?php echo esc_html__( 'Live API Keys', 'fx-memberships' ); ?></h3>
             </th>
-        </tr>
-        
-        <tr>
-            <th scope="row">
-                <label for="stripe_live_public_key"><?php echo esc_html__( 'Live Publishable Key', 'fx-memberships' ); ?></label>
-            </th>
-            <td>
-                <input type="text" id="stripe_live_public_key" name="stripe_live_public_key" value="<?php echo esc_attr( $settings['stripe_live_public_key'] ); ?>" class="regular-text">
-            </td>
         </tr>
         
         <tr>
@@ -406,7 +389,10 @@ function fxm_render_paypal_settings( $settings ) {
  * Render webhooks info
  */
 function fxm_render_webhooks_settings( $settings ) {
-    $webhook_urls = fxm_get_webhook_urls();
+    $webhook_urls = [
+        'stripe' => rest_url( 'fxm/v1/stripe/webhook' ),
+        'paypal' => rest_url( 'fxm/v1/paypal/webhook' ),
+    ];
     ?>
     <div class="fxm-webhooks-info">
         <h2><?php echo esc_html__( 'Webhook URLs', 'fx-memberships' ); ?></h2>
@@ -453,7 +439,7 @@ function fxm_render_webhooks_settings( $settings ) {
             <li><code>BILLING.SUBSCRIPTION.UPDATED</code></li>
             <li><code>BILLING.SUBSCRIPTION.SUSPENDED</code></li>
             <li><code>BILLING.SUBSCRIPTION.CANCELLED</code></li>
-            <li><code>PAYMENT.SALE.COMPLETED</code></li>
+            <li><code>BILLING.SUBSCRIPTION.EXPIRED</code></li>
         </ul>
     </div>
     <?php

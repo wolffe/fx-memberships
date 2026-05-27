@@ -3,8 +3,8 @@
  * Plugin Name: FX Memberships
  * Plugin URI: https://getbutterfly.com/
  * Description: Simple membership plugin with Stripe and PayPal integration using hosted checkout portals.
- * Version: 1.0.0
- * Requires PHP: 8.2
+ * Version: 1.0.1
+ * Requires PHP: 8.5
  * Requires CP: 2.5.0
  * Author: Ciprian Popescu
  * Author URI: https://getbutterfly.com/
@@ -23,14 +23,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Plugin constants
-define( 'FXM_VERSION', '1.0.0' );
+define( 'FXM_VERSION', '1.0.1' );
 define( 'FXM_PLUGIN_FILE', __FILE__ );
 define( 'FXM_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'FXM_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'FXM_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );
 
 // Minimum requirements
-define( 'FXM_MIN_PHP_VERSION', '8.2' );
+define( 'FXM_MIN_PHP_VERSION', '8.5' );
 define( 'FXM_MIN_CP_VERSION', '2.5.0' );
 
 /**
@@ -99,6 +99,7 @@ function fxm_init() {
     if ( is_admin() ) {
         require_once FXM_PLUGIN_DIR . 'admin/admin-menu.php';
         require_once FXM_PLUGIN_DIR . 'admin/settings-page.php';
+        require_once FXM_PLUGIN_DIR . 'admin/help-tab.php';
         require_once FXM_PLUGIN_DIR . 'admin/membership-levels.php';
         require_once FXM_PLUGIN_DIR . 'admin/subscribers-page.php';
         require_once FXM_PLUGIN_DIR . 'admin/admin-ajax.php';
@@ -137,7 +138,7 @@ register_activation_hook( __FILE__, 'fxm_activate' );
  * Deactivation hook
  */
 function fxm_deactivate() {
-    require_once FXM_PLUGIN_DIR . 'includes/core.php';
-    fxm_deactivate_plugin();
+    flush_rewrite_rules();
+    do_action( 'fxm_deactivated' );
 }
 register_deactivation_hook( __FILE__, 'fxm_deactivate' );
